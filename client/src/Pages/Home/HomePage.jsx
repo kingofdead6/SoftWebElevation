@@ -1,6 +1,6 @@
 import CallToAction from '../../components/Home/CallToAction'
 import Hero from '../../components/Home/Hero'
-import Services from '../../components/Home/Services' 
+import Services from '../../components/Home/services' 
 import TechStack from '../../components/Home/TechStack'
 import Testimonials from '../../components/Home/Testimonials'
 
