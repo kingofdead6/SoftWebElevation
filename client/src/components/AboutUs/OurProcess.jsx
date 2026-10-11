@@ -1,117 +1,88 @@
-import React, { useContext } from 'react';
-import { motion } from 'framer-motion';
-import { LanguageContext } from '../context/LanguageContext';
-import { translations } from '../../../translations';
+import React, { useRef, useState } from 'react';
+import { motion, AnimatePresence, useScroll, useSpring, useMotionValueEvent } from 'framer-motion';
+import { Search, PenTool, Code2, Gauge, Rocket } from 'lucide-react';
+import { useLang } from '../context/useLang';
+import SectionHeading from '../ui/SectionHeading';
+import { EASE, pad } from '../ui/motion';
 
-const cardVariants = {
-  hidden: { opacity: 0, y: 50, scale: 0.95 },
-  visible: (i) => ({
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      delay: i * 0.2,
-      duration: 0.6,
-      ease: [0.4, 0, 0.2, 1],
-    },
-  }),
-  hover: {
-    scale: 1.05,
-    transition: {
-      duration: 0.3,
-      ease: [0.4, 0, 0.2, 1],
-    },
-  },
-};
+const icons = [Search, PenTool, Code2, Gauge, Rocket];
 
 const OurProcess = () => {
-  const { lang } = useContext(LanguageContext);
-  const t = translations[lang].ourProcess;
+  const { t } = useLang();
+  const p = t.ourProcess;
+  const [active, setActive] = useState(0);
+  const listRef = useRef(null);
+  const { scrollYProgress } = useScroll({ target: listRef, offset: ['start 0.6', 'end 0.6'] });
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    setActive(Math.min(p.steps.length - 1, Math.max(0, Math.floor(v * p.steps.length))));
+  });
 
   return (
-    <section className="relative min-h-screen">
-      {/* Particle Background */}
-      <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0) translateX(0); opacity: 0.5; }
-          50% { transform: translateY(-20px) translateX(20px); opacity: 0.8; }
-        }
-        .particle {
-          position: absolute;
-          width: 2px;
-          height: 2px;
-          background: rgba(34, 211, 238, 0.6);
-          border-radius: 50%;
-          animation: float 10s ease-in-out infinite;
-        }
-        .particle:nth-child(1) { top: 10%; left: 15%; animation-delay: 0s; }
-        .particle:nth-child(2) { top: 30%; left: 40%; animation-delay: 2s; }
-        .particle:nth-child(3) { top: 50%; left: 70%; animation-delay: 4s; }
-        .particle:nth-child(4) { top: 70%; left: 25%; animation-delay: 6s; }
-        .particle:nth-child(5) { top: 20%; left: 85%; animation-delay: 8s; }
-        .timeline-dot {
-          transition: all 0.3s ease;
-        }
-        .process-step:hover .timeline-dot {
-          transform: scale(1.5);
-          background: rgba(34, 211, 238, 1);
-          box-shadow: 0 0 15px rgba(34, 211, 238, 0.8);
-        }
-      `}</style>
-      <div className="absolute inset-0">
-        <div className="particle"></div>
-        <div className="particle"></div>
-        <div className="particle"></div>
-        <div className="particle"></div>
-        <div className="particle"></div>
-      </div>
-
-      {/* Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <motion.h1
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
-          className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white text-center mb-12 tracking-tight"
-        >
-          {t.title} <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 to-blue-500">{t.titleHighlight}</span>
-        </motion.h1>
-
-        {/* Timeline Layout */}
-        <div className="relative">
-          {/* Vertical Line for Timeline */}
-          <div className="lg:block absolute left-1/2 transform -translate-x-1/2 h-[1300px] w-1 bg-gradient-to-b from-cyan-500 to-blue-500 opacity-50"></div>
-
-          {t.steps.map((step, index) => (
-            <motion.div
-              key={index}
-              custom={index}
-              initial="hidden"
-              animate="visible"
-              variants={cardVariants}
-              whileHover="hover"
-              className={`relative flex items-center mb-12 lg:mb-16 process-step ${
-                index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'
-              }`}
-            >
-              {/* Card */}
-              <div
-                className={`w-full lg:w-5/12 bg-gray-800/50 backdrop-blur-md p-8 shadow-2xl rounded-xl border hover:shadow-cyan-300 border-cyan-500/30 transition-all duration-500 ${
-                  index % 2 === 0 ? 'lg:mr-auto' : 'lg:ml-auto'
-                }`}
-              >
-                <div className="flex items-center mb-4">
-                  <span className="text-4xl mr-4">{step.icon}</span>
-                  <h2 className="text-xl sm:text-2xl font-semibold text-white">{step.title}</h2>
-                </div>
-                <p className="text-base sm:text-lg text-gray-300">{step.description}</p>
+    <section className="relative mx-2 overflow-hidden rounded-[2rem] bg-ink py-24 text-paper sm:mx-4 sm:rounded-[3rem] sm:py-36">
+      <div className="bg-grid-dark pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_left,black,transparent_65%)]" />
+      <div className="shell relative grid gap-16 lg:grid-cols-12">
+        {/* Sticky heading with the current step number */}
+        <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-32">
+            <SectionHeading index={2} eyebrow={t.common.eyebrows.howWeWork} title={p.title} highlight={p.titleHighlight} dark />
+            <div className="mt-12 hidden items-end gap-4 lg:flex" aria-hidden="true">
+              <div className="relative h-[10rem] w-[15rem] overflow-hidden">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={active}
+                    initial={{ y: '100%', opacity: 0 }}
+                    animate={{ y: '0%', opacity: 1 }}
+                    exit={{ y: '-100%', opacity: 0 }}
+                    transition={{ duration: 0.7, ease: EASE }}
+                    className="absolute bottom-0 left-0 font-serif text-[10rem] italic leading-[0.85] text-lime"
+                  >
+                    {pad(active + 1)}
+                  </motion.span>
+                </AnimatePresence>
               </div>
-
-              {/* Timeline Dot */}
-              <div className="hidden lg:block absolute left-1/2 transform -translate-x-1/2 w-4 h-4 bg-cyan-500 rounded-full border-2 border-blue-500 timeline-dot"></div>
-            </motion.div>
-          ))}
+              <span className="pb-4 font-mono text-sm text-paper/40">/ {pad(p.steps.length)}</span>
+            </div>
+          </div>
         </div>
+
+        {/* Steps with a scroll-driven progress line */}
+        <ol ref={listRef} className="relative lg:col-span-7">
+          <span className="absolute bottom-6 left-[1.6rem] top-6 w-px bg-paper/15" aria-hidden="true" />
+          <motion.span
+            className="absolute bottom-6 left-[1.6rem] top-6 w-px origin-top bg-lime"
+            style={{ scaleY: progress }}
+            aria-hidden="true"
+          />
+          {p.steps.map((step, i) => {
+            const Icon = icons[i % icons.length];
+            const isActive = i <= active;
+            return (
+              <motion.li
+                key={step.title}
+                className="relative pb-16 pl-20 last:pb-0 sm:pl-24"
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '0px 0px -15% 0px' }}
+                transition={{ duration: 0.9, ease: EASE }}
+              >
+                <span
+                  className={`absolute left-0 top-0 grid size-[3.25rem] place-items-center rounded-full border transition-all duration-700 ease-expo ${
+                    isActive ? 'border-lime bg-lime text-ink' : 'border-paper/20 bg-ink text-paper/60'
+                  }`}
+                >
+                  <Icon className="size-5" />
+                </span>
+                <span className="font-mono text-xs uppercase tracking-[0.22em] text-paper/40">
+                  {t.common.step} {pad(i + 1)}
+                </span>
+                <h3 className="mt-3 text-[clamp(1.6rem,3vw,2.6rem)] font-medium leading-tight tracking-[-0.03em]">{step.title}</h3>
+                <p className="mt-4 max-w-lg text-lg leading-relaxed text-paper/60">{step.description}</p>
+              </motion.li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );

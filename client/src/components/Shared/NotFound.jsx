@@ -1,107 +1,74 @@
-import React, { useContext } from 'react';
-import { motion } from 'framer-motion';
-import { FaArrowLeft } from 'react-icons/fa';
-import { Link } from 'react-router-dom';
-import { LanguageContext } from '../context/LanguageContext';
-import { translations } from '../../../translations';
+import React, { useEffect } from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { ArrowLeft } from 'lucide-react';
+import { useLang } from '../context/useLang';
+import { useIntro } from '../ui/Intro';
+import { usePageTitle } from '../ui/usePageTitle';
+import Button from '../ui/Button';
+import { EASE } from '../ui/motion';
 
-const cardVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
+// Each digit drifts with the mouse at a different depth.
+const Digit = ({ children, depth, mx, my, className = '', delay }) => {
+  const x = useSpring(useTransform(mx, (v) => v * depth), { stiffness: 80, damping: 18 });
+  const y = useSpring(useTransform(my, (v) => v * depth), { stiffness: 80, damping: 18 });
+  return (
+    <motion.span className={`inline-block ${className}`} style={{ x, y }}>
+      <span className="-mx-[0.12em] inline-block overflow-hidden px-[0.12em] pb-[0.06em]">
+        <motion.span
+          className="inline-block"
+          initial={{ y: '110%' }}
+          animate={{ y: '0%' }}
+          transition={{ duration: 1.1, delay, ease: EASE }}
+        >
+          {children}
+        </motion.span>
+      </span>
+    </motion.span>
+  );
 };
 
 const NotFound = () => {
-  const { lang } = useContext(LanguageContext);
-  const t = translations[lang].notFound;
+  const { t } = useLang();
+  const n = t.notFound;
+  usePageTitle('404');
+  const { ready } = useIntro();
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+
+  useEffect(() => {
+    const move = (e) => {
+      mx.set(e.clientX / window.innerWidth - 0.5);
+      my.set(e.clientY / window.innerHeight - 0.5);
+    };
+    window.addEventListener('pointermove', move);
+    return () => window.removeEventListener('pointermove', move);
+  }, [mx, my]);
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4 sm:p-6 max-w-full overflow-x-hidden touch-manipulation">
-      {/* Styles */}
-      <style>{`
-        .glass-card {
-          background: rgba(17, 24, 39, 0.7);
-          backdrop-filter: blur(10px);
-          border: 1px solid rgba(34, 211, 238, 0.4);
-          transition: all 0.3s ease;
-        }
-        .glass-card:hover {
-          box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
-        }
-        .neon-button {
-          background: linear-gradient(45deg, #22d3ee, #3b82f6);
-          box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
-          padding: 0.75rem 1.5rem;
-          touch-action: manipulation;
-        }
-        .neon-button:hover {
-          background: linear-gradient(45deg, #06b6d4, #2563eb);
-          box-shadow: 0 0 15px rgba(34, 211, 238, 0.7);
-        }
-        .holo-grid {
-          position: absolute;
-          inset: 0;
-          background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M0,0 H100 M0,10 H100 M0,20 H100 M0,30 H100 M0,40 H100 M0,50 H100 M0,60 H100 M0,70 H100 M0,80 H100 M0,90 H100 M0,0 V100 M10,0 V100 M20,0 V100 M30,0 V100 M40,0 V100 M50,0 V100 M60,0 V100 M70,0 V100 M80,0 V100 M90,0 V100' fill='none' stroke='rgba(34,211,238,0.1)' stroke-width='0.5'/%3E%3C/svg%3E");
-          background-size: 60px;
-          opacity: 0.1;
-          animation: holoScroll 20s linear infinite;
-        }
-        @keyframes holoScroll {
-          0% { background-position: 0 0; }
-          100% { background-position: 60px 0; }
-        }
-        @media (max-width: 640px) {
-          .glass-card {
-            padding: 1rem;
-          }
-          .neon-button {
-            font-size: 0.875rem;
-            padding: 0.75rem 1.25rem;
-          }
-          .text-5xl {
-            font-size: 2.5rem;
-          }
-          .text-xl {
-            font-size: 1.25rem;
-          }
-          .text-base {
-            font-size: 0.875rem;
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .glass-card, .neon-button {
-            transition: none;
-          }
-          .glass-card:hover {
-            box-shadow: none;
-          }
-        }
-      `}</style>
-
-      {/* Background */}
-      <div className="holo-grid"></div>
-
-      {/* Content */}
-      <motion.div
-        variants={cardVariants}
-        initial="hidden"
-        animate="visible"
-        className="glass-card p-6 sm:p-8 rounded-lg text-center max-w-sm w-full"
-      >
-        <h1 className="text-5xl sm:text-6xl font-bold text-cyan-300 mb-4">404</h1>
-        <h2 className="text-xl sm:text-2xl font-semibold text-white mb-3">{t.title}</h2>
-        <p className="text-base sm:text-lg text-gray-300 mb-6">{t.description}</p>
-        <Link to="/dashboard">
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="cursor-pointer neon-button text-white font-semibold rounded-lg flex items-center justify-center gap-2 mx-auto"
-          >
-            <FaArrowLeft size={16} />
-            {t.backButton}
-          </motion.button>
-        </Link>
-      </motion.div>
-    </div>
+    <section className="relative flex min-h-[100svh] items-center overflow-hidden pb-20 pt-32">
+      <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]" />
+      <div className="shell relative flex flex-col items-center text-center">
+        {ready && (
+          <h1 className="flex text-[clamp(8rem,32vw,26rem)] font-medium leading-[0.85] tracking-[-0.07em]" aria-label="404">
+            <Digit depth={30} mx={mx} my={my} delay={0.3}>4</Digit>
+            <Digit depth={-50} mx={mx} my={my} delay={0.4} className="font-serif font-normal italic text-accent">0</Digit>
+            <Digit depth={40} mx={mx} my={my} delay={0.5}>4</Digit>
+          </h1>
+        )}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={ready ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 1, delay: 0.7, ease: EASE }}
+          className="mt-6 flex flex-col items-center"
+        >
+          <h2 className="text-2xl font-medium tracking-[-0.03em] sm:text-4xl">{n.title}</h2>
+          <p className="mt-4 max-w-md text-lg text-muted">{n.description}</p>
+          <div className="mt-10">
+            <Button to="/" icon={ArrowLeft}>{n.backButton}</Button>
+          </div>
+        </motion.div>
+      </div>
+    </section>
   );
 };
 

@@ -1,362 +1,266 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaLinkedin, FaInstagram, FaArrowRight, FaGithub, FaWhatsapp } from 'react-icons/fa';
+import { FaInstagram, FaWhatsapp } from 'react-icons/fa';
+import { ArrowUp, ArrowRight, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../api';
-import { LanguageContext } from '../context/LanguageContext';
-import { translations } from '../../../translations';
+import { useLang } from '../context/useLang';
+import { scrollToTop } from '../ui/smoothScroll';
+import { EASE } from '../ui/motion';
 
-const textVariants = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-  exit: { opacity: 0, y: -20, transition: { duration: 0.5 } },
-};
+const LOGO = 'https://res.cloudinary.com/dtwa3lxdk/image/upload/v1755524404/swelogo-removebg-preview_ljtrkm.png';
+const WORDMARK = 'SoftWebElevation'.split('');
 
-const inputVariants = {
-  hover: {
-    scale: 1.05,
-    boxShadow: '0 0 20px rgba(34, 211, 238, 0.8)',
-    transition: { duration: 0.3, ease: [0.6, 0.01, 0.05, 0.95] },
-  },
+const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Algiers' });
+
+// Live studio clock (Algeria, GMT+1) with a blinking separator.
+const LocalTime = ({ label }) => {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const [hours, minutes] = timeFormat.format(now).split(':');
+
+  return (
+    <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em]">
+      <span className="size-1.5 animate-pulse rounded-full bg-lime" />
+      <span>
+        {label} (DZ) {hours}
+        <span className={now.getSeconds() % 2 ? 'opacity-30' : ''}>:</span>
+        {minutes}
+      </span>
+    </span>
+  );
 };
 
 const Footer = () => {
-  const { lang } = useContext(LanguageContext);
-  const t = translations[lang].footer;
+  const { t } = useLang();
+  const f = t.footer;
   const [email, setEmail] = useState('');
   const [currentActionIndex, setCurrentActionIndex] = useState(0);
-  const [success, setSuccess] = useState('');
-  const [error, setError] = useState('');
+  const [status, setStatus] = useState({ type: '', message: '' });
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentActionIndex((prevIndex) => (prevIndex + 1) % t.actionTexts.length);
-    }, 8000);
+      setCurrentActionIndex((prevIndex) => (prevIndex + 1) % f.actionTexts.length);
+    }, 5000);
     return () => clearInterval(interval);
-  }, [t.actionTexts]);
+  }, [f.actionTexts]);
 
   useEffect(() => {
-    if (success || error) {
-      const timer = setTimeout(() => {
-        setSuccess('');
-        setError('');
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [success, error]);
+    if (!status.message) return;
+    const timer = setTimeout(() => setStatus({ type: '', message: '' }), 4000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   const handleSubscribe = async (e) => {
     e.preventDefault();
-    setSuccess('');
-    setError('');
-
     if (!email.trim()) {
-      setError(t.errorEmptyEmail);
+      setStatus({ type: 'error', message: f.errorEmptyEmail });
       return;
     }
-
+    setLoading(true);
     try {
       await axios.post(`${API_BASE_URL}/newsletters`, { email });
-      setSuccess(t.successMessage);
+      setStatus({ type: 'success', message: f.successMessage });
       setEmail('');
     } catch (error) {
       console.error('Error subscribing:', error);
-      setError(error.response?.data?.message || t.errorMessage);
+      setStatus({ type: 'error', message: error.response?.data?.message || f.errorMessage });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const isFormValid = email.trim();
+  const actionText = f.actionTexts[currentActionIndex].newsletter;
+  const links = [
+    { to: '/', label: f.navLinks.home },
+    { to: '/about-us', label: f.navLinks.aboutUs },
+    { to: '/services', label: f.navLinks.services },
+    { to: '/projects', label: f.navLinks.projects },
+    { to: '/contact-us', label: f.navLinks.contactUs },
+  ];
 
   return (
-    <footer className="relative bg-gray-950 text-white py-16 px-6 md:px-20 overflow-hidden">
-      <motion.div
-        className="hidden md:block absolute inset-0 bg-cyan-900/30"
-        initial={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}
-        animate={{
-          clipPath: [
-            'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-            'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-            'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-          ],
-          x: ['0%', '100%', '0%'],
-          scale: [1, 1.2, 1],
-        }}
-        transition={{ duration: 10, ease: 'easeInOut', repeat: Infinity }}
-      />
+    <footer className="relative mx-2 mb-2 overflow-hidden rounded-[2rem] bg-ink text-paper sm:mx-4 sm:mb-4 sm:rounded-[3rem]">
+      <div className="bg-grid-dark pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
+      <div className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-accent/30 blur-[120px]" />
 
-      <style>{`
-        .nebula-bg {
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(circle at top center, rgba(34, 211, 238, 0.25) 0%, rgba(17, 24, 39, 1) 60%);
-          overflow: hidden;
-        }
-        .glowing-orb {
-          position: absolute;
-          border-radius: 50%;
-          background: radial-gradient(circle at center, rgba(34, 211, 238, 0.9) 0%, rgba(34, 211, 238, 0) 70%);
-          animation: orbit 10s ease-in-out infinite;
-        }
-        .glowing-orb:nth-child(1) { width: 80px; height: 80px; top: 10%; left: 20%; animation-delay: 0s; }
-        .glowing-orb:nth-child(2) { width: 120px; height: 120px; top: 50%; left: 80%; animation-delay: 3s; }
-        .glowing-orb:nth-child(3) { width: 60px; height: 60px; top: 70%; left: 40%; animation-delay: 6s; }
-        .energy-stream {
-          position: absolute;
-          width: 2px;
-          height: 50px;
-          background: linear-gradient(to bottom, rgba(34, 211, 238, 0.9), rgba(34, 211, 238, 0));
-          animation: energyFlow 3s linear infinite;
-        }
-        .energy-stream:nth-child(4) { left: 15%; top: 0; animation-delay: 0s; }
-        .energy-stream:nth-child(5) { left: 45%; top: 0; animation-delay: 1s; }
-        .energy-stream:nth-child(6) { left: 75%; top: 0; animation-delay: 2s; }
-        .circuit-matrix {
-          position: absolute;
-          inset: 0;
-          background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10,50 H30 L40,30 H60 L70,70 H90 M20,20 V40 H80 V60 M30,10 H50 V90' fill='none' stroke='rgba(34,211,238,0.2)' stroke-width='1'/%3E%3Ccircle cx='40' cy='30' r='2' fill='rgba(34,211,238,0.5)'/%3E%3Ccircle cx='70' cy='70' r='2' fill='rgba(34,211,238,0.5)'/%3E%3C/svg%3E");
-          background-size: 50px;
-          opacity: 0.25;
-          animation: matrixScroll 30s linear infinite;
-          transform: perspective(1200px) rotateX(25deg);
-          transform-origin: top;
-        }
-        @keyframes orbit {
-          0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
-          50% { transform: translateY(-20px) scale(1.2); opacity: 0.7; }
-        }
-        @keyframes energyFlow {
-          0% { transform: translateY(-100%); opacity: 0.9; }
-          100% { transform: translateY(100vh); opacity: 0; }
-        }
-        @keyframes matrixScroll {
-          0% { background-position: 0 0; }
-          100% { background-position: 50px 0; }
-        }
-        .glass-panel {
-          background: rgba(17, 24, 39, 0.7);
-          backdrop-filter: blur(14px);
-          border: 1px solid rgba(34, 211, 238, 0.4);
-          box-shadow: 0 4px 24px rgba(34, 211, 238, 0.3);
-        }
-        .input-field {
-          background: rgba(255, 255, 255, 0.1);
-          border: 2px solid rgba(34, 211, 238, 0.5);
-          color: white;
-          backdrop-filter: blur(4px);
-          transition: all 0.3s ease;
-        }
-        .input-field:focus {
-          outline: none;
-          border-color: rgba(34, 211, 238, 1);
-          box-shadow: 0 0 15px rgba(34, 211, 238, 0.8);
-        }
-        .subscribe-button {
-          background: linear-gradient(45deg, #22d3ee, #3b82f6);
-          border: 2px solid rgba(34, 211, 238, 0.5);
-          box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
-        }
-        .subscribe-button:hover:enabled {
-          background: linear-gradient(45deg, #06b6d4, #2563eb);
-          box-shadow: 0 0 20px rgba(34, 211, 238, 1);
-        }
-        .subscribe-button:disabled {
-          cursor: not-allowed;
-          opacity: 0.6;
-        }
-        .social-link {
-          transition: transform 0.3s ease, color 0.3s ease;
-        }
-        .social-link:hover {
-          transform: scale(1.3);
-          color: #22d3ee;
-        }
-        .footer-link {
-          position: relative;
-          transition: color 0.3s ease;
-        }
-        .footer-link::after {
-          content: '';
-          position: absolute;
-          width: 0;
-          height: 2px;
-          bottom: -2px;
-          left: 0;
-          background: #22d3ee;
-          transition: width 0.3s ease;
-        }
-        .footer-link:hover::after {
-          width: 100%;
-        }
-        .divider {
-          border: 2px solid rgba(34, 211, 238, 0.5);
-          border-radius: 9999px;
-          background: linear-gradient(to right, rgba(34, 211, 238, 0.2), rgba(34, 211, 238, 0.5), rgba(34, 211, 238, 0.2));
-        }
-        .alert {
-          position: fixed;
-          bottom: 20px;
-          padding: 0.75rem 1rem;
-          border-radius: 8px;
-          z-index: 1001;
-        }
-        .alert-success {
-          right: 20px;
-          background: rgba(34, 211, 238, 0.2);
-          border: 1px solid #22d3ee;
-          color: #22d3ee;
-        }
-        .alert-error {
-          left: 20px;
-          background: rgba(239, 68, 68, 0.2);
-          border: 1px solid #ef4444;
-          color: #ef4444;
-        }
-        .logo {
-          max-width: 150px;
-          height: auto;
-        }
-      `}</style>
-      <div className="nebula-bg">
-        <div className="glowing-orb"></div>
-        <div className="glowing-orb"></div>
-        <div className="glowing-orb"></div>
-        <div className="energy-stream"></div>
-        <div className="energy-stream"></div>
-        <div className="energy-stream"></div>
-        <div className="circuit-matrix"></div>
-      </div>
-
-      <div className="relative z-10 container mx-auto">
-        {/* Alerts */}
-        {success && (
-          <div className="alert alert-success text-sm sm:text-base">{success}</div>
-        )}
-        {error && (
-          <div className="alert alert-error text-sm sm:text-base">{error}</div>
-        )}
-
-        <div className="flex flex-col md:flex-row justify-between items-center gap-8 mb-12 mt-16">
-          <div className="text-left md:w-1/2">
+      <div className="shell relative pt-20 sm:pt-28">
+        {/* Newsletter */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
+          <div className="min-h-[8rem] lg:col-span-7 sm:min-h-[9.5rem]">
             <AnimatePresence mode="wait">
               <motion.p
-                key={t.actionTexts[currentActionIndex].newsletter}
-                className="text-2xl md:text-4xl font-extrabold border-0 md:border-r-6 border-cyan-400 pr-4"
-                variants={textVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
+                key={actionText}
+                initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -24, filter: 'blur(8px)' }}
+                transition={{ duration: 0.7, ease: EASE }}
+                className="max-w-[22ch] text-[clamp(1.9rem,4vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em]"
               >
-                {t.actionTexts[currentActionIndex].newsletter}
-                <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 to-blue-500">
-                  SoftWebElevation
-                </span>
+                {actionText.trim()}
+                {currentActionIndex === 0 && (
+                  <>
+                    {' '}
+                    <span className="font-serif font-normal italic text-lime">SoftWebElevation</span>
+                  </>
+                )}
               </motion.p>
             </AnimatePresence>
           </div>
-          <div className="md:w-1/2 w-full">
+
+          <div className="lg:col-span-5">
             <form
               onSubmit={handleSubscribe}
-              className="flex flex-col md:flex-row gap-4 justify-end text-lg font-semibold"
+              className="group flex items-center gap-2 rounded-full border border-paper/20 bg-paper/5 p-1.5 transition-colors focus-within:border-lime"
             >
-              <motion.input
+              <label htmlFor="newsletter-email" className="sr-only">{f.emailLabel}</label>
+              <input
+                id="newsletter-email"
                 type="email"
-                placeholder={t.emailPlaceholder}
+                placeholder={f.emailPlaceholder}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="input-field w-full px-5 py-3 rounded-full text-white placeholder-white/60 shadow-md focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all duration-300"
-                variants={inputVariants}
-                whileHover="hover"
+                className="min-w-0 flex-1 bg-transparent px-4 py-3 text-base text-paper placeholder:text-paper/40 focus:outline-none"
                 required
               />
-              <motion.button
+              <button
                 type="submit"
-                className="cursor-pointer subscribe-button px-6 py-3 rounded-full text-white transition-all duration-300"
-                disabled={!isFormValid}
-                variants={inputVariants}
-                whileHover={isFormValid ? "hover" : {}}
-                whileTap={isFormValid ? { scale: 0.95 } : {}}
+                disabled={!email.trim() || loading}
+                className="group/btn flex h-12 items-center gap-2 rounded-full bg-lime px-5 text-sm font-medium text-ink transition-all duration-500 ease-expo hover:bg-paper disabled:opacity-60"
               >
-                {t.subscribeButton}
-              </motion.button>
+                {f.subscribeButton}
+                {loading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="size-4 transition-transform duration-500 ease-expo group-hover/btn:translate-x-1" />
+                )}
+              </button>
             </form>
+            <div className="h-8 pt-3" aria-live="polite">
+              <AnimatePresence>
+                {status.message && (
+                  <motion.p
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className={`px-4 text-sm ${status.type === 'success' ? 'text-lime' : 'text-red-400'}`}
+                  >
+                    {status.message}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
 
-        <div className="divider my-8" />
-
-        <div className="flex flex-col md:flex-row justify-between items-center gap-8 mb-12">
-          <div className="flex flex-col md:flex-row md:items-center gap-4 text-left">
-  {/* Logo */}
-  <img 
-    src="https://res.cloudinary.com/dtwa3lxdk/image/upload/v1757801324/Logo_yxe0ml.png" 
-    alt="SoftWebElevation Logo" 
-    className="logo w-32 h-32 rounded-full mx-auto md:mx-0"
-  />
-
-  {/* Text + socials */}
-  <div className="flex flex-col items-center md:items-start text-center md:text-left">
-    <p className="text-base md:text-lg mb-2">
-       <a href="mailto:contact@softwebelevation.com" className="hover:text-cyan-300 duration-300 transform">contact@softwebelevation.com</a>
-    </p>
-
-    <div className="flex gap-4">
-      <a
-        href="https://wa.me/213553670046"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="social-link"
-      >
-        <FaWhatsapp className="text-green-500 hover:scale-110 transition" size={28} />
-      </a>
-      <a
-        href="https://www.instagram.com/softwebelevation/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="social-link"
-      >
-        <FaInstagram className="text-pink-500 hover:scale-110 transition" size={28} />
-      </a>
-    </div>
-  </div>
-</div>
-
-          <div className="flex flex-row flex-wrap gap-6 md:gap-12 text-left text-sm md:text-base font-bold">
-            <div className="flex flex-col space-y-2">
-              <Link to="/" className="footer-link text-cyan-300 hover:text-cyan-100">
-                {t.navLinks.home}
-              </Link>
-              <Link to="/about-us" className="footer-link text-cyan-300 hover:text-cyan-100">
-                {t.navLinks.aboutUs}
-              </Link>
+        {/* Columns */}
+        <div className="mt-16 grid grid-cols-2 gap-10 border-t border-paper/10 pt-14 md:grid-cols-12">
+          <div className="col-span-2 md:col-span-5">
+            <div className="flex items-center gap-3">
+              <img src={LOGO} alt="" className="size-12 object-contain" />
+              <span className="text-xl font-semibold tracking-[-0.03em]">
+                SoftWeb<span className="font-serif text-2xl font-normal italic">Elevation</span>
+              </span>
             </div>
-            <div className="flex flex-col space-y-2">
-              <Link to="/services" className="footer-link text-cyan-300 hover:text-cyan-100">
-                {t.navLinks.services}
-              </Link>
-              <Link to="/contact-us" className="footer-link text-cyan-300 hover:text-cyan-100">
-                {t.navLinks.contactUs}
-              </Link>
-              <Link to="/projects" className="footer-link text-cyan-300 hover:text-cyan-100">
-                {t.navLinks.projects}
-              </Link>
+            <p className="mt-5 max-w-sm text-paper/55">{f.tagline}</p>
+          </div>
+
+          <div className="md:col-span-2">
+            <p className="mb-5 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-paper/40">{f.navTitle}</p>
+            <ul className="space-y-2.5">
+              {links.map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className="link-underline text-paper/80 transition-colors hover:text-paper">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="md:col-span-3">
+            <p className="mb-5 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-paper/40">{f.contactTitle}</p>
+            <ul className="space-y-2.5 text-paper/80">
+              <li>
+                <a href="mailto:contact@softwebelevation.com" className="link-underline break-all hover:text-paper">
+                  contact@softwebelevation.com
+                </a>
+              </li>
+              <li>
+                <a href="https://wa.me/213553670046" target="_blank" rel="noopener noreferrer" className="link-underline hover:text-paper">
+                  +213 553 670 046
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-2">
+            <p className="mb-5 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-paper/40">{f.socialTitle}</p>
+            <div className="flex gap-2.5">
+              {[
+                { href: 'https://wa.me/213553670046', label: 'WhatsApp', Icon: FaWhatsapp },
+                { href: 'https://www.instagram.com/softwebelevation/', label: 'Instagram', Icon: FaInstagram },
+              ].map(({ href, label, Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="grid size-12 place-items-center rounded-full border border-paper/15 text-lg transition-all duration-500 ease-expo hover:-translate-y-1 hover:border-lime hover:bg-lime hover:text-ink"
+                >
+                  <Icon />
+                </a>
+              ))}
             </div>
-            <div className="flex flex-col space-y-2"></div>
           </div>
         </div>
 
-        <div className="divider my-8" />
-        <div className="text-center text-gray-400 text-sm">
-          <a
-            href="https://www.softwebelevation.com"
-            className="hover:text-cyan-300 font-semibold"
-            target="_blank"
-            rel="noopener noreferrer"
+        {/* Giant wordmark */}
+        <div className="mt-16 overflow-hidden sm:mt-24" aria-hidden="true">
+          <motion.div
+            className="flex justify-between text-[12.2vw] font-semibold leading-[0.8] tracking-[-0.06em] xl:text-[11.5rem]"
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: '0px 0px -5% 0px' }}
+            variants={{ show: { transition: { staggerChildren: 0.035 } } }}
           >
-            SoftWebElevation © {new Date().getFullYear()} {t.copyright}
-          </a>
+            {WORDMARK.map((l, i) => (
+              <motion.span
+                key={i}
+                variants={{ hidden: { y: '100%' }, show: { y: '0%', transition: { duration: 1, ease: EASE } } }}
+                className={`inline-block pb-[0.1em] ${i >= 7 ? 'font-serif font-normal italic text-lime' : ''}`}
+              >
+                {l}
+              </motion.span>
+            ))}
+          </motion.div>
         </div>
-        <div className="divider mt-8 mb-4" />
+
+        {/* Bottom bar */}
+        <div className="flex flex-col-reverse items-start justify-between gap-4 border-t border-paper/10 py-6 text-sm text-paper/50 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
+            <a href="https://www.softwebelevation.com" target="_blank" rel="noopener noreferrer" className="hover:text-paper">
+              © {new Date().getFullYear()} SoftWebElevation — {f.copyright}
+            </a>
+            <LocalTime label={t.common.localTime} />
+          </div>
+          <button
+            type="button"
+            onClick={() => scrollToTop(false)}
+            className="group flex items-center gap-3 text-paper/70 hover:text-paper"
+          >
+            {f.backToTop}
+            <span className="grid size-9 place-items-center rounded-full border border-paper/20 transition-all duration-500 ease-expo group-hover:-translate-y-1 group-hover:bg-paper group-hover:text-ink">
+              <ArrowUp className="size-4" />
+            </span>
+          </button>
+        </div>
       </div>
     </footer>
   );

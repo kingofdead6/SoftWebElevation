@@ -1,124 +1,68 @@
-import React, { useRef, useState, useEffect, useContext } from 'react';
-import Slider from 'react-slick';
-import 'slick-carousel/slick/slick.css';
-import 'slick-carousel/slick/slick-theme.css';
-import { motion } from 'framer-motion';
-import { API_BASE_URL } from '../../../api';
-import axios from 'axios';
-import { LanguageContext } from '../context/LanguageContext';
-import { translations } from '../../../translations';
+import React from 'react';
+import { useApi } from '../ui/useApi';
+import { useLang } from '../context/useLang';
+import SectionHeading from '../ui/SectionHeading';
+import Marquee from '../ui/Marquee';
+
+const TechPill = ({ tech }) => (
+  <div className="mx-2 flex items-center gap-3 rounded-full border border-ink/10 bg-paper py-2.5 pl-2.5 pr-6 shadow-[0_1px_0_rgba(13,13,15,0.04)] transition-all duration-500 ease-expo hover:-translate-y-1 hover:border-ink/30 sm:mx-3">
+    <span className="grid size-11 place-items-center rounded-full bg-paper-2">
+      <img
+        src={tech.picture}
+        alt=""
+        loading="lazy"
+        className="size-7 object-contain"
+        onError={(e) => {
+          e.currentTarget.style.visibility = 'hidden';
+        }}
+      />
+    </span>
+    <span className="whitespace-nowrap text-lg font-medium tracking-[-0.02em]">{tech.name}</span>
+  </div>
+);
+
+const SkeletonRow = () => (
+  <div className="flex justify-center gap-4 overflow-hidden">
+    {Array.from({ length: 7 }).map((_, i) => (
+      <div key={i} className="h-16 w-44 shrink-0 animate-pulse rounded-full bg-ink/[0.06]" />
+    ))}
+  </div>
+);
 
 const TechStack = () => {
-  const sliderRef = useRef(null);
-  const [techStack, setTechStack] = useState([]);
-  const { lang } = useContext(LanguageContext);
-  const t = translations[lang].techStack;
+  const { data: techStack, loading } = useApi('techstack');
+  const { t } = useLang();
 
-  useEffect(() => {
-    const fetchTechStacks = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/techstack`);
-        // Filter for techs with showOnMainPage: true
-        const mainPageTechs = res.data.filter(tech => tech.showOnMainPage);
-        setTechStack(mainPageTechs);
-      } catch (error) {
-        console.error('Error fetching tech stacks:', error);
-      }
-    };
+  // Repeat short lists so the marquee track always overflows the viewport.
+  const filled = techStack.length
+    ? Array.from({ length: Math.max(1, Math.ceil(8 / techStack.length)) }, () => techStack).flat()
+    : [];
+  const reversed = [...filled].reverse();
 
-    fetchTechStacks();
-  }, []);
-
-  const settings = {
-    dots: false,
-    infinite: true,
-    speed: 5000,
-    slidesToShow: 5,
-    slidesToScroll: 1,
-    autoplay: true,
-    autoplaySpeed: 0,
-    cssEase: 'linear',
-    pauseOnHover: true,
-    arrows: false,
-    responsive: [
-      {
-        breakpoint: 1024,
-        settings: {
-          slidesToShow: 3,
-        },
-      },
-      {
-        breakpoint: 640,
-        settings: {
-          slidesToShow: 2,
-        },
-      },
-    ],
-  };
-
-  const handleMouseEnter = () => {
-    if (sliderRef.current) {
-      sliderRef.current.slickPause();
-    }
-  };
-
-  const handleMouseLeave = () => {
-    if (sliderRef.current) {
-      sliderRef.current.slickPlay();
-    }
-  };
+  if (!loading && !techStack.length) return null;
 
   return (
-    <section className="relative overflow-hidden mt-0 -md:mt-50 pb-10">
-      {/* Heading */}
-      <motion.div
-        variants={{
-          hidden: { opacity: 0, y: -20 },
-          visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
-        }}
-        initial="hidden"
-        animate="visible"
-        className="text-center relative px-4 mb-16 z-10"
-      >
-        <h2 className="text-5xl sm:text-6xl md:text-6xl font-extrabold text-white">
-          {t.title} <span className="text-cyan-300 bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-500">{t.titleHighlight}</span>
-        </h2>
-      </motion.div>
+    <section className="mx-2 overflow-hidden rounded-[2rem] bg-paper-2 py-24 sm:mx-4 sm:rounded-[3rem] sm:py-32">
+      <div className="shell">
+        <SectionHeading index={3} eyebrow={t.common.eyebrows.tools} title={t.techStack.title} highlight={t.techStack.titleHighlight} align="center" />
+      </div>
 
-      {/* Tech Stack Carousel */}
-      <div
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        className="relative max-w-full mx-auto z-10"
-      >
-        <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-black/60 to-transparent pointer-events-none" />
-        <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-black/60 to-transparent pointer-events-none" />
-
-        <Slider ref={sliderRef} {...settings}>
-          {techStack.map((tech, index) => (
-            <motion.div
-              key={index}
-              className="px-4"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4 }}
-            >
-              <div className="mx-auto flex flex-col justify-center items-center max-w-xs">
-                <div className="w-32 h-32 rounded-lg overflow-hidden mb-2 transition-transform duration-200 hover:scale-105p-4">
-                  <img
-                    src={tech.picture}
-                    alt={`${tech.name} logo`}
-                    className="w-full h-full object-contain"
-                    onError={(e) => {
-                      e.target.src = 'https://via.placeholder.com/128?text=Logo';
-                    }}
-                  />
-                </div>
-                <p className="text-xl font-semibold text-white text-center">{tech.name}</p>
-              </div>
-            </motion.div>
-          ))}
-        </Slider>
+      <div className="mt-14 space-y-4 sm:mt-20">
+        {loading ? (
+          <>
+            <SkeletonRow />
+            <SkeletonRow />
+          </>
+        ) : (
+          <>
+            <Marquee duration={Math.max(25, filled.length * 4)} pauseOnHover>
+              {filled.map((tech, i) => <TechPill key={`${tech._id}-${i}`} tech={tech} />)}
+            </Marquee>
+            <Marquee duration={Math.max(25, filled.length * 4)} reverse pauseOnHover>
+              {reversed.map((tech, i) => <TechPill key={`${tech._id}-r${i}`} tech={tech} />)}
+            </Marquee>
+          </>
+        )}
       </div>
     </section>
   );
